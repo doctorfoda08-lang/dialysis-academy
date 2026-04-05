@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dialysis Academy Pro</title>
+    <style>
+        :root {
+            --primary: #00ffcc;
+            --bg: #0a0a0a;
+            --card-bg: #1a1a1a;
+            --text: #ffffff;
+        }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+        }
+        .screen { display: none; padding: 20px; animation: fadeIn 0.3s; }
+        .active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .card {
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 15px;
+            border: 1px solid #333;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            border: none;
+            border-radius: 12px;
+            background: var(--primary);
+            color: #000;
+            font-weight: bold;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:active { transform: scale(0.98); }
+        input {
+            width: 100%;
+            padding: 15px;
+            margin: 10px 0;
+            box-sizing: border-box;
+            border-radius: 10px;
+            border: 1px solid var(--primary);
+            background: #222;
+            color: #fff;
+        }
+        .badge {
+            display: inline-block;
+            padding: 5px 10px;
+            background: #333;
+            border-radius: 5px;
+            font-size: 12px;
+            color: var(--primary);
+            margin-bottom: 10px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app">
+    <div id="loginScreen" class="screen active">
+        <div style="margin-top: 50px;">
+            <h1 style="color: var(--primary)">Dialysis Academy</h1>
+            <p>منصة التعليم المستمر لتمريض الكلى</p>
+            <input type="text" id="userName" placeholder="الاسم الرباعي">
+            <input type="email" id="email" placeholder="البريد الأكاديمي">
+            <button onclick="login()">دخول المنصة</button>
+        </div>
+    </div>
+
+    <div id="homeScreen" class="screen">
+        <div class="card">
+            <h3>مرحباً، <span id="userDisp"></span> 👋</h3>
+            <p>جاهز لتطوير مهاراتك اليوم؟</p>
+        </div>
+        <button onclick="show('edu')">📖 الدليل التعليمي</button>
+        <button onclick="show('game')">🧪 محاكاة الحالات الحرجة</button>
+        <button onclick="show('quiz')">📝 اختبار الكفاءة</button>
+    </div>
+
+    <div id="edu" class="screen">
+        <div class="card">
+            <span class="badge">نظري</span>
+            <h3>أساسيات الديلزة الدموية</h3>
+            <p>تعتمد العملية على مبدأين أساسيين:</p>
+            <ul style="text-align: right;">
+                <li><b>الانتشار (Diffusion):</b> انتقال السموم.</li>
+                <li><b>الترشيح الفائق (Ultrafiltration):</b> سحب السوائل.</li>
+            </ul>
+        </div>
+        <div class="card">
+            <span class="badge">عملي</span>
+            <h3>تقييم الوصلة (AVF Assessment)</h3>
+            <p>يجب التأكد دائماً من وجود الـ <b>Thrill</b> (الاهتزاز) والـ <b>Bruit</b> (الصوت).</p>
+        </div>
+        <button onclick="show('homeScreen')">العودة للرئيسية</button>
+    </div>
+
+    <div id="game" class="screen">
+        <h3>محاكاة حالة سريرية</h3>
+        <div class="card" id="caseBox">
+            <p id="caseText">Loading case...</p>
+        </div>
+        <div id="actionBtns"></div>
+        <p id="feedback" style="font-weight: bold;"></p>
+        <button onclick="nextCase()" id="nextBtn" style="display:none; background:#555">الحالة التالية</button>
+        <button onclick="show('homeScreen')">خروج</button>
+    </div>
+</div>
+
+<script>
+    function show(id) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+    }
+
+    function login() {
+        const name = document.getElementById("userName").value;
+        const email = document.getElementById("email").value;
+        if(name && email.includes("@")) {
+            localStorage.setItem("nurseName", name);
+            document.getElementById("userDisp").innerText = name;
+            show('homeScreen');
+        } else {
+            alert("يرجى إكمال البيانات بشكل صحيح");
+        }
+    }
+
+    // Logic for Clinical Cases
+    const cases = [
+        {
+            text: "مريض يعاني من تشنج عضلي (Cramps) أثناء الساعة الثالثة من الجلسة. ما هو الإجراء الأول؟",
+            options: [
+                { text: "إعطاء محلول ملح 0.9% وتقليل الـ UF", correct: true },
+                { text: "زيادة سرعة الدم (BFR)", correct: false }
+            ]
+        },
+        {
+            text: "أثناء الجلسة، لاحظت دخول هواء في دائرة الدم. ما هي الوضعية الصحيحة للمريض؟",
+            options: [
+                { text: "Trendelenburg على الجانب الأيسر", correct: true },
+                { text: "وضعية الجلوس (Fowler)", correct: false }
+            ]
+        }
+    ];
+
+    let currentCaseIdx = 0;
+
+    function loadCase() {
+        const c = cases[currentCaseIdx];
+        document.getElementById("caseText").innerText = c.text;
+        const btnBox = document.getElementById("actionBtns");
+        btnBox.innerHTML = "";
+        c.options.forEach(opt => {
+            const b = document.createElement("button");
+            b.innerText = opt.text;
+            b.onclick = () => checkAns(opt.correct);
+            btnBox.appendChild(b);
+        });
+        document.getElementById("feedback").innerText = "";
+        document.getElementById("nextBtn").style.display = "none";
+    }
+
+    function checkAns(isCorrect) {
+        const f = document.getElementById("feedback");
+        f.innerText = isCorrect ? "✅ إجابة دقيقة! هذا هو البروتوكول الصحيح." : "❌ فكر مجدداً، هذا قد يضر المريض.";
+        f.style.color = isCorrect ? "var(--primary)" : "#ff4444";
+        if(isCorrect) document.getElementById("nextBtn").style.display = "block";
+    }
+
+    function nextCase() {
+        currentCaseIdx = (currentCaseIdx + 1) % cases.length;
+        loadCase();
+    }
+
+    // Initialize
+    loadCase();
+</script>
+
+</body>
+</html>
